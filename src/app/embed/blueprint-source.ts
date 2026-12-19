@@ -1,3 +1,4 @@
+import type { AppLocale } from "@/domain/app";
 import { BLUEPRINT_SCHEMA_VERSION, type BlueprintDocument } from "@/domain/document/blueprint-document";
 import type { ScenePresentation } from "@/domain/document/scene-view-input";
 import { createWorldDocument, type CacheLinkEndpointDefinition, type WorldDocument, type WorldEntity } from "@/domain/document/world-document";
@@ -47,6 +48,10 @@ interface EmbedBlueprintSettings {
   autoplay: boolean;
   showBase: boolean;
   warmupSeconds: number;
+  /** 2026-12-19：显示蓝图自带的区域标注（与清单模式按蓝图划分的 showRegion 区域相互独立）；缺省时不改变应用设置。 */
+  showAnnotations?: boolean;
+  /** 2026-12-19：显式指定界面语言；缺省时沿用应用当前语言。 */
+  locale?: AppLocale;
 }
 
 export type BlueprintEmbedOptions = EmbedBlueprintSource & EmbedBlueprintSettings;
@@ -115,7 +120,7 @@ export function parseBlueprintExportUrl(href: string): string {
 export function parseBlueprintEmbedOptions(href: string): BlueprintEmbedRequestOptions {
   const page = new URL(href);
   const params = page.searchParams;
-  for (const key of ["embed", "blueprintUrl", "layoutUrl", "baseId", "view", "animations", "autoplay", "showBase", "allowMove", "showRegion", "exportOfficial", "warmupSeconds"]) {
+  for (const key of ["embed", "blueprintUrl", "layoutUrl", "baseId", "view", "animations", "autoplay", "showBase", "allowMove", "showRegion", "exportOfficial", "warmupSeconds", "showAnnotations", "lang"]) {
     if (params.getAll(key).length > 1) throw embedError("INVALID_PARAMETER", `参数 ${key} 不可重复。`);
   }
   const embed = params.get("embed");
@@ -147,7 +152,12 @@ export function parseBlueprintEmbedOptions(href: string): BlueprintEmbedRequestO
   if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(warmup) || !Number.isFinite(warmupSeconds)) {
     throw embedError("INVALID_PARAMETER", "参数 warmupSeconds 必须为非负有限秒数。");
   }
-  return { ...source, ...(baseId === null ? {} : { baseId }),
+  const lang = params.get("lang");
+  if (lang !== null && lang !== "zh-CN" && lang !== "en-US") {
+    throw embedError("INVALID_PARAMETER", "参数 lang 必须为 zh-CN 或 en-US。");
+  }
+  return { ...source, ...(baseId === null ? {} : { baseId }), ...(lang === null ? {} : { locale: lang }),
+    ...(params.has("showAnnotations") ? { showAnnotations: flag("showAnnotations") } : {}),
     view, animations: flag("animations"), autoplay: flag("autoplay"), showBase: flag("showBase", "1"), warmupSeconds };
 }
 

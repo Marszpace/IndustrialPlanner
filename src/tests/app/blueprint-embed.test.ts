@@ -15,7 +15,7 @@ import { createScenePresentation } from "@/app/canvas";
 import { createEmbedWorldDocument, decodeEmbedBlueprint, parseBlueprintEmbedOptions, loadEmbedBlueprint, loadEmbedBlueprintLayout, loadEmbedBlueprintScene, resolveEmbedBlueprintBounds, EMBED_BLUEPRINT_MAX_BYTES } from "@/app/embed/blueprint-source";
 import type { EmbedBlueprintLoadProgress, EmbedLayoutPosition } from "@/app/embed/blueprint-source";
 import { applyEmbedLayoutDocument, createBlueprintEmbedLayoutDrag, createBlueprintEmbedSupplySession, resolveBlueprintEmbedOptions, type BlueprintEmbedRegionControl } from "@/app/embed";
-import { BLUEPRINT_EMBED_CHANNEL, createBlueprintEmbedBridge, applyBlueprintEmbedSettings } from "@/app/embed/message-bridge";
+import { BLUEPRINT_EMBED_CHANNEL, createBlueprintEmbedBridge, applyBlueprintEmbedDisplayOptions, applyBlueprintEmbedSettings } from "@/app/embed/message-bridge";
 import { resolvePlacementValidations } from "@/editor/placement-validation";
 import { prepareCurrentSimulationDocument } from "@/simulation/topology/document-preparation";
 import { createSimulationHost } from "@/simulation/simulation-host";
@@ -266,6 +266,35 @@ describe("蓝图嵌入输入", () => {
     await expect(loadEmbedBlueprintLayout(options, registry, new AbortController().signal))
       .rejects.toMatchObject({ code: "BLUEPRINT_TOO_LARGE" });
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("showAnnotations 支持 0/1，lang 仅接受 zh-CN 与 en-US；两者缺省时不出现在解析结果中", () => {
+    const single = parseBlueprintEmbedOptions(`${layoutPage}?embed=blueprint&blueprintUrl=a.json`);
+    expect("showAnnotations" in single).toBe(false);
+    expect("locale" in single).toBe(false);
+    expect(parseBlueprintEmbedOptions(`${layoutPage}?embed=blueprint&blueprintUrl=a.json&showAnnotations=0`).showAnnotations)
+      .toBe(false);
+    const annotated = parseBlueprintEmbedOptions(`${layoutPage}?embed=blueprint&blueprintUrl=a.json&showAnnotations=1&lang=en-US`);
+    expect(annotated.showAnnotations).toBe(true);
+    expect(annotated.locale).toBe("en-US");
+    const layout = parseBlueprintEmbedOptions(`${layoutPage}?embed=layout&layoutUrl=list.json&showAnnotations=1`);
+    expect(layout.showAnnotations).toBe(true);
+    expect(() => parseBlueprintEmbedOptions(`${layoutPage}?embed=blueprint&blueprintUrl=a.json&showAnnotations=yes`))
+      .toThrow(expect.objectContaining({ code: "INVALID_PARAMETER" }));
+    expect(() => parseBlueprintEmbedOptions(`${layoutPage}?embed=blueprint&blueprintUrl=a.json&lang=fr`))
+      .toThrow(expect.objectContaining({ code: "INVALID_PARAMETER" }));
+  });
+
+  it("启动显示选项写入区域标注开关与界面语言", async () => {
+    const { app } = await session();
+    applyBlueprintEmbedDisplayOptions(app, { showAnnotations: true, locale: "en-US" });
+    expect(app.state.settings.showRegionAnnotations).toBe(true);
+    expect(app.state.settings.locale).toBe("en-US");
+    applyBlueprintEmbedDisplayOptions(app, {});
+    expect(app.state.settings.showRegionAnnotations).toBe(true);
+    expect(app.state.settings.locale).toBe("en-US");
+    applyBlueprintEmbedDisplayOptions(app, { showAnnotations: false });
+    expect(app.state.settings.showRegionAnnotations).toBe(false);
   });
 
   it("清单默认关闭 showRegion，支持 0/1 切换并保留在远程清单解析结果中；单图忽略 showRegion", async () => {

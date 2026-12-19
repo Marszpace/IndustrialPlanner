@@ -19,6 +19,7 @@ export {
 } from "./blueprint-source";
 export {
   BLUEPRINT_EMBED_CHANNEL,
+  applyBlueprintEmbedDisplayOptions,
   applyBlueprintEmbedSettings,
   createBlueprintEmbedBridge,
   createBlueprintExportBridge,

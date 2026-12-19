@@ -73,7 +73,7 @@ import { flushSync } from "react-dom";
 import { reaction } from "mobx";
 import { WorkbenchApp } from "@/app/shell/workbench-app";
 import { BlueprintEmbed, BlueprintEmbedStatus, type BlueprintEmbedProgress } from "./app/shell/blueprint-embed";
-import { createBlueprintEmbedBridge, applyBlueprintEmbedSettings, createBlueprintEmbedSupplySession,
+import { createBlueprintEmbedBridge, applyBlueprintEmbedSettings, applyBlueprintEmbedDisplayOptions, createBlueprintEmbedSupplySession,
   applyEmbedLayoutDocument, createBlueprintEmbedLayoutDrag, createEmbedWorldDocument,
   createSingleBlueprintOfficialExportController, loadEmbedBlueprintScene,
   parseBlueprintEmbedOptions, resolveEmbedBlueprintBounds, type BlueprintEmbedRegionControl } from "./app/embed";
@@ -713,6 +713,7 @@ async function startBlueprintEmbed(): Promise<void> {
     const app = createAppHost(workspace, { mode: "embed", mainView: embedView, sceneFactories });
     releases.push(() => app.dispose());
     applyBlueprintEmbedSettings(app, options);
+    applyBlueprintEmbedDisplayOptions(app, options);
     const editor = createEditorHost(workspace, {
       persistence: "memory", initialDocument,
       policy: {

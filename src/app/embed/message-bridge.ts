@@ -84,6 +84,17 @@ export function applyBlueprintEmbedSettings(app: AppHost, options: Pick<Blueprin
   });
 }
 
+/** 2026-12-19：仅在启动时应用一次的显示选项；未指定的项保持应用原有设置，运行期视图切换不改变这两项。 */
+export function applyBlueprintEmbedDisplayOptions(
+  app: AppHost,
+  options: Pick<BlueprintEmbedOptions, "showAnnotations" | "locale">,
+): void {
+  runInAction(() => {
+    if (options.showAnnotations !== undefined) app.internalState.settings.showRegionAnnotations = options.showAnnotations;
+    if (options.locale !== undefined) app.internalState.settings.locale = options.locale;
+  });
+}
+
 /** 仅连接直接父页，用于专用官方蓝图导出页。 */
 export function createBlueprintExportBridge(target: Window = window): BlueprintExportBridge {
   let cachedResult: GameBlueprintExportResult | null = null;
