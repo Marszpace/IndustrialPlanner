@@ -16,6 +16,7 @@ import type { RenderTextureConfig } from "@/renderer/texture/texture-config";
 import { createInsetItemIconTexture } from "@/renderer/texture";
 
 import { isLogisticsDefinitionSuppressed } from "@/shared/logistics-suppression";
+import { isProtocolCoreDefinitionId } from "@/shared/protocol-core";
 
 import type { DecorationLayer } from "./DecorationLayer";
 import type { DecorationSyncContext } from "./DecorationSyncContext";
@@ -23,6 +24,7 @@ import { createEntityDefinitionMap } from "./BeltVisualGeometry";
 import {
   createConfiguredItemIconEntityCache,
 } from "./ConfiguredItemIconEntityCache";
+import { resolveProtocolCoreOutputItems } from "./ProtocolCoreOutputItems";
 
 const WAREHOUSE_PICKUP_DEFINITION_ID = "unloader_1";
 
@@ -174,6 +176,8 @@ export function createConfiguredItemIconDecoration(): ConfiguredItemIconDecorati
       previewEntities: previewEntities ?? [],
       isConfiguredItemIconDefinition: (definitionId) => (
         definitionId === WAREHOUSE_PICKUP_DEFINITION_ID
+        // 2026-12-19：协议核心的输出端口同样按仓库取货物品显示图标。
+        || isProtocolCoreDefinitionId(definitionId)
         || options.ctx.renderHost.input.source.registry.queries.resolveLogisticsRole(definitionId)
           === "admission"
       ),
@@ -313,64 +317,68 @@ export function createConfiguredItemIconDecoration(): ConfiguredItemIconDecorati
           continue;
         }
 
-        const itemId = resolveConfiguredItemId({
-          entity,
-          definition,
-          slotLinks,
-          isAdmissionDefinition:
-            ctx.renderHost.input.source.registry.queries.resolveLogisticsRole(entity.definitionId)
-              === "admission",
-        });
-        if (itemId === null) {
-          continue;
-        }
+        // 2026-12-19：协议核心每个已配置输出端口各显示一个图标，位于端口格；其余设备仍为单个居中图标。
+        const placements = isProtocolCoreDefinitionId(entity.definitionId)
+          ? resolveProtocolCoreOutputItems({
+            entity,
+            documentEntityId: resolveDocumentEntityId(entity),
+            definition,
+            slotLinks,
+          })
+          : resolveCenteredConfiguredItem(entity, definition, resolveConfiguredItemId({
+            entity,
+            definition,
+            slotLinks,
+            isAdmissionDefinition:
+              ctx.renderHost.input.source.registry.queries.resolveLogisticsRole(entity.definitionId)
+                === "admission",
+          }));
 
-        const view = ensureView(viewIndex);
-        viewIndex += 1;
+        for (const { itemId, worldCenter } of placements) {
+          const view = ensureView(viewIndex);
+          viewIndex += 1;
 
-        // 居中于设备中心
-        const rotatedFootprint = getRotatedGridFootprint(definition.footprint, entity.rotation);
-        const worldCenter = getGridFootprintCenterCells(entity.position, rotatedFootprint);
-        const viewportPoint = resolveViewportPointFromWorldPoint({
-          worldPoint: worldCenter,
-          viewportBounds: { left: vb.left, top: vb.top, width: vb.width, height: vb.height },
-          viewportCenter: { x: vs.centerX, y: vs.centerY },
-          gridCellPixelSize: vs.gridCellPixelSize,
-          displayRotation: vs.displayRotation,
-        });
-
-        view.root.x = viewportPoint.x;
-        view.root.y = viewportPoint.y;
-        view.root.visible = true;
-
-        // 圆圈
-        view.circle.texture = circleTex;
-        view.circle.width = iconSize;
-        view.circle.height = iconSize;
-
-        // 物品图标：先布局尺寸（每帧更新），纹理异步加载
-        // AI-CORRECTION 2026-08-20: 圆圈现为方形物品纹理的内接圆，纹理边长等于圆直径；透明边缘由统一整像素裁边处理。
-        const insideSize = iconSize;
-        view.icon.width = insideSize;
-        view.icon.height = insideSize;
-        view.icon.anchor.set(0.5);
-
-        const iconId = itemIconById.get(itemId);
-        const nextTextureKey = iconId !== undefined ? `item-icon-${iconId}` : null;
-
-        if (nextTextureKey !== null && view.iconTextureKey !== nextTextureKey) {
-          view.iconTextureKey = nextTextureKey;
-          view.icon.texture = Texture.EMPTY;
-
-          void ctx.renderHost.textureManager.getTexture(nextTextureKey).then((texture) => {
-            if (destroyed || view.iconTextureKey !== nextTextureKey) {
-              return;
-            }
-            view.icon.texture = createInsetItemIconTexture(texture);
+          const viewportPoint = resolveViewportPointFromWorldPoint({
+            worldPoint: worldCenter,
+            viewportBounds: { left: vb.left, top: vb.top, width: vb.width, height: vb.height },
+            viewportCenter: { x: vs.centerX, y: vs.centerY },
+            gridCellPixelSize: vs.gridCellPixelSize,
+            displayRotation: vs.displayRotation,
           });
-        }
 
-        view.currentItemId = itemId;
+          view.root.x = viewportPoint.x;
+          view.root.y = viewportPoint.y;
+          view.root.visible = true;
+
+          // 圆圈
+          view.circle.texture = circleTex;
+          view.circle.width = iconSize;
+          view.circle.height = iconSize;
+
+          // 物品图标：先布局尺寸（每帧更新），纹理异步加载
+          // AI-CORRECTION 2026-08-20: 圆圈现为方形物品纹理的内接圆，纹理边长等于圆直径；透明边缘由统一整像素裁边处理。
+          const insideSize = iconSize;
+          view.icon.width = insideSize;
+          view.icon.height = insideSize;
+          view.icon.anchor.set(0.5);
+
+          const iconId = itemIconById.get(itemId);
+          const nextTextureKey = iconId !== undefined ? `item-icon-${iconId}` : null;
+
+          if (nextTextureKey !== null && view.iconTextureKey !== nextTextureKey) {
+            view.iconTextureKey = nextTextureKey;
+            view.icon.texture = Texture.EMPTY;
+
+            void ctx.renderHost.textureManager.getTexture(nextTextureKey).then((texture) => {
+              if (destroyed || view.iconTextureKey !== nextTextureKey) {
+                return;
+              }
+              view.icon.texture = createInsetItemIconTexture(texture);
+            });
+          }
+
+          view.currentItemId = itemId;
+        }
       }
 
       // 隐藏多余的 view
@@ -391,6 +399,21 @@ export function createConfiguredItemIconDecoration(): ConfiguredItemIconDecorati
       container.destroy({ children: true });
     },
   };
+}
+
+/** 单图标设备居中于设备中心；未配置物品时不显示。 */
+function resolveCenteredConfiguredItem(
+  entity: WorldEntity,
+  definition: EntityDefinition,
+  itemId: string | null,
+): { itemId: string; worldCenter: { x: number; y: number } }[] {
+  if (itemId === null) {
+    return [];
+  }
+
+  // 居中于设备中心
+  const rotatedFootprint = getRotatedGridFootprint(definition.footprint, entity.rotation);
+  return [{ itemId, worldCenter: getGridFootprintCenterCells(entity.position, rotatedFootprint) }];
 }
 
 function resolveDocumentEntityId(entity: WorldEntity): string {
