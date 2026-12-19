@@ -44,6 +44,8 @@ export interface ResolveRemoteBlueprintUrlOptions {
   readonly baseHref?: string;
   readonly fileLabel?: string;
   readonly requireLoopbackBaseForHttp?: boolean;
+  /** 2026-12-19：允许与页面同源的 HTTP 文件（页面本身已由该源提供，不扩大信任范围），如局域网或自托管的只读查看器。 */
+  readonly allowSameOriginHttp?: boolean;
 }
 
 export interface FetchRemoteBlueprintJsonOptions {
@@ -188,8 +190,11 @@ export function resolveRemoteBlueprintUrl(
     ? (baseUrl !== undefined && baseUrl.protocol === "http:" && isLoopbackHostname(baseUrl.hostname) && targetIsLoopbackHttp)
     : targetIsLoopbackHttp;
 
+  const sameOriginHttpAllowed = options.allowSameOriginHttp === true
+    && baseUrl !== undefined && baseUrl.protocol === "http:" && url.origin === baseUrl.origin;
+
   if (
-    (url.protocol !== "https:" && !loopbackHttpAllowed)
+    (url.protocol !== "https:" && !loopbackHttpAllowed && !sameOriginHttpAllowed)
     || url.username
     || url.password
     || url.href.includes("#")
@@ -202,6 +207,7 @@ export function resolveRemoteBlueprintUrl(
 
 /**
  * 流式拉取远程蓝图 JSON（credentials: "omit", mode: "cors"），限制最大字节数并支持取消与超时控制。
+ * AI-CORRECTION 2026-12-19: 现为 credentials: "same-origin"，跨源请求仍不携带凭据。
  */
 export async function fetchRemoteBlueprintJson(
   url: string,
@@ -237,7 +243,9 @@ export async function fetchRemoteBlueprintJson(
   try {
     let response: Response;
     try {
-      response = await fetch(url, { signal: fetchSignal, credentials: "omit", mode: "cors" });
+      // AI-CORRECTION 2026-12-19: 改为 credentials: "same-origin"：跨源请求仍不携带凭据，同源请求随页面会话读取，
+      // 否则需会话 cookie 的托管主机（如只读查看器所在的站点）会对页面自身的蓝图文件返回 403。
+      response = await fetch(url, { signal: fetchSignal, credentials: "same-origin", mode: "cors" });
     } catch (error) {
       if (timedOut) {
         throw createRemoteBlueprintError("TIMEOUT", `${fileLabel}读取超时，请重试。`);

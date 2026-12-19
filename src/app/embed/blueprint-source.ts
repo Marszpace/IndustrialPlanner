@@ -214,6 +214,8 @@ function resolveEmbedFileUrl(source: unknown, base: URL, file = "蓝图"): strin
     baseHref: base.href,
     fileLabel: file,
     requireLoopbackBaseForHttp: true,
+    // 2026-12-19：嵌入页与蓝图同源时允许 HTTP，便于在局域网地址或自托管主机上查看随页面提供的蓝图。
+    allowSameOriginHttp: true,
   });
 }
 

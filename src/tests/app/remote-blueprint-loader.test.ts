@@ -55,6 +55,16 @@ describe("remote-blueprint-loader", () => {
     }
   });
 
+  it("allowSameOriginHttp permits http files only on the page's own origin", () => {
+    const options = { baseHref: "http://viewer.lan:8000/planner.html?embed=blueprint", allowSameOriginHttp: true };
+    expect(resolveRemoteBlueprintUrl("designs/a.json", options)).toBe("http://viewer.lan:8000/designs/a.json");
+    for (const raw of ["http://viewer.lan:8001/a.json", "http://other.lan:8000/a.json", "designs/a.json#x", "http://u:p@viewer.lan:8000/a.json"]) {
+      expect(() => resolveRemoteBlueprintUrl(raw, options)).toThrow(expect.objectContaining({ code: "INVALID_PARAMETER" }));
+    }
+    expect(() => resolveRemoteBlueprintUrl("designs/a.json", { baseHref: options.baseHref }))
+      .toThrow(expect.objectContaining({ code: "INVALID_PARAMETER" }));
+  });
+
   it("enforces streaming byte limit, HTTP errors, JSON safety checks, AbortSignal, and timeouts", async () => {
     const registry = createRegistryContract();
     const fetcher = vi.fn<typeof fetch>();
@@ -204,7 +214,7 @@ describe("remote-blueprint-loader", () => {
     );
     expect(fetcher).toHaveBeenCalledWith(
       "https://cdn.example/native.json?sig=a+b",
-      expect.objectContaining({ credentials: "omit", mode: "cors" }),
+      expect.objectContaining({ credentials: "same-origin", mode: "cors" }),
     );
     expect(importedNative.schemaVersion).toBe(BLUEPRINT_SCHEMA_VERSION);
     expect(importedNative.blueprintId).not.toBe(native.blueprintId);

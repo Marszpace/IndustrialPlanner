@@ -547,7 +547,7 @@ describe("蓝图嵌入输入", () => {
       code: "INVALID_BLUEPRINT", message: expect.stringContaining("第 2 项（https://planner.example/viewer/bad.json）"),
     });
     expect(fetch).toHaveBeenNthCalledWith(2, "https://planner.example/viewer/bad.json",
-      expect.objectContaining({ signal, credentials: "omit", mode: "cors" }));
+      expect.objectContaining({ signal, credentials: "same-origin", mode: "cors" }));
   });
 
   it("文件请求可先于网络 registry 完成启动，解码需等待已选 registry", async () => {
