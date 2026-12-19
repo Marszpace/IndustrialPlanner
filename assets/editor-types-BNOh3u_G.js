@@ -1,0 +1,1 @@
+var e={selection:`selection`,marquee:`marquee`,reverseMarquee:`reverse-marquee`,preview:`preview`,ghost:`ghost`,logisticsHead:`logistics-head`,powered:`powered`,invalidPlacement:`invalid-placement`};export{e as t};

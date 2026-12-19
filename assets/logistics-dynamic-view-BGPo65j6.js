@@ -1,0 +1,1 @@
+import{t as e}from"./logistics-dynamic-view-Skj2RVJ1.js";export{e as LogisticsDynamicView};

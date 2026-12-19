@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <script>
+      (() => {
+        const pathname = location.pathname
+        const lastSegment = pathname.split('/').pop() ?? ''
+        const hasFileExtension = /\.[^/.]+$/.test(lastSegment)
+
+        if (pathname !== '/' && !pathname.endsWith('/') && !hasFileExtension) {
+          const baseHref = `${location.origin}${pathname}/`.replace(/"/g, '&quot;')
+          document.write(`<base href="${baseHref}">`)
+        }
+
+        // AI-REMOVED 2026-11-27:
+        // Reason: iframe 在兼容脚本下载时也需要显示加载状态。
+        // Trigger: 用户要求缩短只读蓝图的白屏。
+        // Evidence: 在 head 同步下载脚本会阻塞 body 的解析。
+        // Replacement: root 加载提示之后仍同步加载同一兼容脚本。
+        // Risk: Low；兼容脚本仍先于入口模块执行。
+        // Human Review: Required
+        // Original code:
+        // document.write('<script src="./taptap-compat.js"><\/script>')
+      })()
+    </script>
+    <!--
+      AI-REMOVED 2026-07-01:
+      Reason: 用户确认页面已能正常进入，要求移除 index 加载提示和 vConsole 调试入口。
+      Trigger: TapTap 路径兼容与 Chrome 89 .at() 兼容已完成验证，不再需要页面常驻调试浮层。
+      Evidence: 本地生产部署验证 root 与 /tools/27629 均能启动，且 taptap-compat.js 在主 bundle 前加载。
+      Replacement: None；保留前置 taptap-compat.js 作为运行时兼容脚本。
+      Risk: 后续线上排障需要重新临时接入调试入口。
+      Human Review: Required
+
+      Original code:
+      <script>
+        (() => {
+          const badge = document.createElement('div')
+          badge.id = 'index-html-debug-badge'
+          badge.textContent = `index.html loaded · ${new Date().toISOString()}`
+          badge.style.cssText = [
+            'position:fixed',
+            'z-index:2147483647',
+            'left:8px',
+            'bottom:8px',
+            'max-width:min(420px,calc(100vw - 128px))',
+            'padding:6px 8px',
+            'border-radius:4px',
+            'background:rgba(0,0,0,.78)',
+            'color:#fff',
+            'font:12px/1.4 monospace',
+            'pointer-events:none',
+          ].join(';')
+
+          const mountBadge = () => {
+            if (document.body === null) {
+              window.setTimeout(mountBadge, 0)
+              return
+            }
+
+            document.body.appendChild(badge)
+          }
+
+          window.__INDEX_HTML_DEBUG__ = {
+            baseURI: document.baseURI,
+            href: location.href,
+            pathname: location.pathname,
+          }
+          mountBadge()
+
+          const script = document.createElement('script')
+          script.src = 'https://cdn.jsdelivr.net/npm/vconsole@3.15.1/dist/vconsole.min.js'
+          script.onload = () => {
+            if (typeof window.VConsole === 'function') {
+              window.__INDEX_HTML_VCONSOLE__ = new window.VConsole()
+              badge.textContent = `index.html loaded + vConsole · ${new Date().toISOString()}`
+              console.log('[index-html-debug]', window.__INDEX_HTML_DEBUG__)
+            } else {
+              badge.textContent = 'index.html loaded · vConsole missing'
+            }
+          }
+          script.onerror = () => {
+            badge.textContent = 'index.html loaded · vConsole load failed'
+          }
+          document.head.appendChild(script)
+        })()
+      </script>
+    -->
+    <link rel="icon" type="image/webp" href="./device-icons/item_log_belt_01.webp" />
+    <title>终末地工业系统仿真器</title>
+    <style>
+      .blueprint-embed-status {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        place-content: center;
+        gap: .5rem;
+        padding: 1rem;
+        background: #fff;
+        color: #222;
+        font: 14px/1.5 sans-serif;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+      .blueprint-embed-status progress {
+        width: min(15rem, 75vw);
+        height: .75rem;
+        accent-color: #375dce;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/main-CNpBUuW2.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/Geometry-smvp6VlX.js">
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-CXK8biUa.js">
+    <link rel="modulepreload" crossorigin href="./assets/GCManagedHash-CFH8kLWB.js">
+    <link rel="modulepreload" crossorigin href="./assets/getTextureBatchBindGroup-B8nwWPc-.js">
+    <link rel="modulepreload" crossorigin href="./assets/ImageSource-DjgAEoUR.js">
+    <link rel="modulepreload" crossorigin href="./assets/GraphicsContext-B6Z4WwNG.js">
+    <link rel="modulepreload" crossorigin href="./assets/Cache-Dqf4liku.js">
+    <link rel="modulepreload" crossorigin href="./assets/Filter-BYgnlcrg.js">
+    <link rel="modulepreload" crossorigin href="./assets/FilterSystem-CzJf57gQ.js">
+    <link rel="modulepreload" crossorigin href="./assets/RenderTargetSystem-Dj-FYDtv.js">
+    <link rel="modulepreload" crossorigin href="./assets/CanvasRenderer-BvmxMnfb.js">
+    <link rel="modulepreload" crossorigin href="./assets/BufferResource-DyxdIL4t.js">
+    <link rel="modulepreload" crossorigin href="./assets/CanvasPool-B525oNL8.js">
+    <link rel="modulepreload" crossorigin href="./assets/BitmapFont-B7qdPlF6.js">
+    <link rel="modulepreload" crossorigin href="./assets/lib-IpzkIl3W.js">
+    <link rel="modulepreload" crossorigin href="./assets/blueprint-document-C7IPMnAV.js">
+    <link rel="modulepreload" crossorigin href="./assets/editor-types-BNOh3u_G.js">
+    <link rel="modulepreload" crossorigin href="./assets/simulation-engine-gF1G4Kij.js">
+    <link rel="modulepreload" crossorigin href="./assets/blueprint-device-id-migration-C1LQCsPk.js">
+    <link rel="modulepreload" crossorigin href="./assets/registry-DbWCExag.js">
+    <link rel="modulepreload" crossorigin href="./assets/cloudflare-oauth-session-CS8Kaqjx.js">
+    <link rel="modulepreload" crossorigin href="./assets/yituliu-session-DYvMNzQ0.js">
+    <link rel="modulepreload" crossorigin href="./assets/sync-tombstone-storage-BS1TC8Hg.js">
+    <link rel="modulepreload" crossorigin href="./assets/blueprint-storage-B_yXZM9L.js">
+    <link rel="modulepreload" crossorigin href="./assets/url-DIKityPI.js">
+    <link rel="modulepreload" crossorigin href="./assets/migration-records-BQqamvpq.js">
+    <link rel="modulepreload" crossorigin href="./assets/embed-R7x_c_0C.js">
+    <link rel="modulepreload" crossorigin href="./assets/launch-bridge-controller-DPpuZgwL.js">
+    <link rel="modulepreload" crossorigin href="./assets/logistics-dynamic-view-Skj2RVJ1.js">
+    <link rel="modulepreload" crossorigin href="./assets/cloudflare-oauth-browser-flow-uj9gaKfj.js">
+    
+    
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+    <script id="blueprint-embed-initializer">
+      if (new URLSearchParams(location.search).has('embed')) {
+        const status = document.createElement('div')
+        status.className = 'blueprint-embed-status'
+        status.setAttribute('role', 'status')
+        status.lang = 'zh-CN'
+        status.textContent = '正在加载蓝图…'
+        const progress = document.createElement('progress')
+        progress.setAttribute('aria-label', '蓝图加载进度')
+        status.appendChild(progress)
+        document.getElementById('root').appendChild(status)
+      }
+    </script>
+    <link rel="stylesheet" crossorigin href="./assets/embed-CTmmOti8.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-BviwvSRP.css">
+    <script>
+      document.write('<script src="./taptap-compat.js"><\/script>')
+    </script>
+    <script  src="./version.js?v=dev"></script>
+    
+    <script>
+      // 虚拟鼠标指针 + 输入提示 HUD
+      (() => {
+        const STORAGE_KEY = 'v3-app-settings';
+        const ASSET_BASE = document.querySelector('base')?.getAttribute('href') ?? '/';
+        const SCROLL_FADE_MS = 300;
+
+        function readSettings() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return null;
+            return JSON.parse(raw);
+          } catch { return null; }
+        }
+
+        function readEnabled() {
+          const s = readSettings();
+          return s?.virtualMousePointer === true;
+        }
+
+        // ── 键盘 code → SVG 文件名映射 ──
+        const KEY_SVG_MAP = {};
+        for (let i = 0; i <= 9; i++) KEY_SVG_MAP['Digit' + i] = 'keyboard_' + i;
+        for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') KEY_SVG_MAP['Key' + c] = 'keyboard_' + c.toLowerCase();
+        KEY_SVG_MAP.ArrowUp = 'keyboard_arrow_up';
+        KEY_SVG_MAP.ArrowDown = 'keyboard_arrow_down';
+        KEY_SVG_MAP.ArrowLeft = 'keyboard_arrow_left';
+        KEY_SVG_MAP.ArrowRight = 'keyboard_arrow_right';
+        KEY_SVG_MAP.ControlLeft = 'keyboard_ctrl';
+        KEY_SVG_MAP.ControlRight = 'keyboard_ctrl';
+        KEY_SVG_MAP.ShiftLeft = 'keyboard_shift';
+        KEY_SVG_MAP.ShiftRight = 'keyboard_shift';
+        KEY_SVG_MAP.AltLeft = 'keyboard_alt';
+        KEY_SVG_MAP.AltRight = 'keyboard_alt';
+        KEY_SVG_MAP.Escape = 'keyboard_escape';
+        KEY_SVG_MAP.Enter = 'keyboard_enter';
+        KEY_SVG_MAP.Tab = 'keyboard_tab';
+        KEY_SVG_MAP.Backspace = 'keyboard_backspace';
+        KEY_SVG_MAP.Delete = 'keyboard_delete';
+        KEY_SVG_MAP.Space = 'keyboard_space';
+
+        for (let i = 1; i <= 12; i++) KEY_SVG_MAP['F' + i] = 'keyboard_f' + i;
+
+        // ── 图片缓存 ──
+        const imgCache = {};
+        function getImg(name) {
+          if (!imgCache[name]) {
+            const img = new Image();
+            img.src = ASSET_BASE + 'input-prompts/' + name + '.svg';
+            img.width = 32;
+            img.height = 32;
+            img.style.display = 'block';
+            imgCache[name] = img;
+          }
+          return imgCache[name];
+        }
+
+        // ── 状态 ──
+        let mouseX = -9999, mouseY = -9999;
+        let mouseLeft = false, mouseRight = false, mouseMiddle = false;
+        let scrollUpUntil = 0, scrollDownUntil = 0;
+        const activeKeys = new Set();   // Set<code>
+        let wasEnabled = false;
+
+        // ── 构建 DOM ──
+        const hud = document.createElement('div');
+        hud.id = '__vc_hud';
+        hud.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483647;display:none;';
+
+        // 光标箭头 SVG（白色填充 + 深色描边 + 阴影，深浅背景均可见）
+        const arrowSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        arrowSvg.setAttribute('width', '28');
+        arrowSvg.setAttribute('height', '28');
+        arrowSvg.setAttribute('viewBox', '0 0 28 28');
+        arrowSvg.style.cssText = 'position:absolute;left:0;top:0;';
+        const arrowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrowPath.setAttribute('d', 'M1 1 L1 22 L7 17 L11.5 27 L18 24.5 L13.5 15 L22 15 Z');
+        arrowPath.setAttribute('fill', '#ffffff');
+        arrowPath.setAttribute('stroke', '#0f172a');
+        arrowPath.setAttribute('stroke-width', '2.5');
+        arrowPath.setAttribute('stroke-linejoin', 'round');
+        arrowSvg.appendChild(arrowPath);
+        hud.appendChild(arrowSvg);
+
+        // 输入提示行容器
+        const promptsRow = document.createElement('div');
+        promptsRow.style.cssText = 'position:absolute;left:32px;top:24px;display:flex;align-items:center;gap:3px;white-space:nowrap;filter:drop-shadow(1px 0 0 #0f172a) drop-shadow(-1px 0 0 #0f172a) drop-shadow(0 1px 0 #0f172a) drop-shadow(0 -1px 0 #0f172a) drop-shadow(0 2px 4px rgba(0,0,0,0.35));';
+        hud.appendChild(promptsRow);
+
+        // 加号分隔符（描边风格，深浅背景均可见）
+        function makePlus() {
+          const s = document.createElement('span');
+          s.textContent = '+';
+          s.style.cssText = 'color:#f8fafc;font-size:14px;font-weight:700;line-height:1;text-shadow:1px 0 0 #0f172a,-1px 0 0 #0f172a,0 1px 0 #0f172a,0 -1px 0 #0f172a;';
+          return s;
+        }
+
+        function makeImg(name) {
+          const img = getImg(name).cloneNode(true);
+          return img;
+        }
+
+        document.body.appendChild(hud);
+
+        // ── 事件监听 ──
+        document.addEventListener('pointermove', (e) => {
+          const c = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+          if (c.length > 0) {
+            const last = c[c.length - 1];
+            mouseX = last.clientX; mouseY = last.clientY;
+          } else {
+            mouseX = e.clientX; mouseY = e.clientY;
+          }
+        }, { passive: true });
+
+        document.addEventListener('mousedown', (e) => {
+          if (e.button === 0) mouseLeft = true;
+          if (e.button === 1) mouseMiddle = true;
+          if (e.button === 2) mouseRight = true;
+        }, true);
+
+        document.addEventListener('mouseup', (e) => {
+          if (e.button === 0) mouseLeft = false;
+          if (e.button === 1) mouseMiddle = false;
+          if (e.button === 2) mouseRight = false;
+        }, true);
+
+        document.addEventListener('wheel', (e) => {
+          const now = performance.now();
+          if (e.deltaY < 0) scrollUpUntil = now + SCROLL_FADE_MS;
+          if (e.deltaY > 0) scrollDownUntil = now + SCROLL_FADE_MS;
+        }, { passive: true });
+
+        document.addEventListener('keydown', (e) => {
+          if (KEY_SVG_MAP[e.code]) activeKeys.add(e.code);
+        }, true);
+
+        document.addEventListener('keyup', (e) => {
+          activeKeys.delete(e.code);
+        }, true);
+
+        // 窗口失焦时清除所有按键状态
+        window.addEventListener('blur', () => {
+          mouseLeft = mouseRight = mouseMiddle = false;
+          activeKeys.clear();
+        });
+
+        // ── 渲染 ──
+        let lastRenderState = '';
+
+        function buildRenderState() {
+          const now = performance.now();
+          const parts = [];
+
+          // 鼠标按钮
+          if (mouseLeft) parts.push('mouse_left');
+          else if (mouseRight) parts.push('mouse_right');
+          else if (mouseMiddle) parts.push('mouse_move');
+
+          // 滚轮（有时效）
+          if (scrollUpUntil > now) parts.push('mouse_scroll_up');
+          if (scrollDownUntil > now) parts.push('mouse_scroll_down');
+
+          // 键盘按键
+          for (const code of activeKeys) {
+            parts.push(KEY_SVG_MAP[code]);
+          }
+
+          return parts.join(',');
+        }
+
+        function updatePrompts(state) {
+          if (!state) {
+            promptsRow.innerHTML = '';
+            return;
+          }
+
+          const parts = state.split(',');
+          if (parts.length === 0 || (parts.length === 1 && parts[0] === '')) {
+            promptsRow.innerHTML = '';
+            return;
+          }
+
+          // 快速比较避免 DOM 重建
+          const currentChildren = promptsRow.children;
+          const expectedLen = parts.length * 2 - 1;
+          if (currentChildren.length === expectedLen) {
+            let same = true;
+            for (let i = 0; i < parts.length; i++) {
+              if (currentChildren[i * 2].dataset.name !== parts[i]) { same = false; break; }
+            }
+            if (same) return;
+          }
+
+          promptsRow.innerHTML = '';
+          for (let i = 0; i < parts.length; i++) {
+            if (i > 0) promptsRow.appendChild(makePlus());
+            const img = makeImg(parts[i]);
+            img.dataset.name = parts[i];
+            promptsRow.appendChild(img);
+          }
+        }
+
+        function update() {
+          const enabled = readEnabled();
+
+          if (enabled !== wasEnabled) {
+            wasEnabled = enabled;
+            if (enabled) {
+              // 全局强制覆盖所有元素的 cursor，不依赖 body 继承
+              let styleEl = document.getElementById('__vc_cursor_style');
+              if (!styleEl) {
+                styleEl = document.createElement('style');
+                styleEl.id = '__vc_cursor_style';
+                document.head.appendChild(styleEl);
+              }
+              styleEl.textContent = '* { cursor: none !important; }';
+            } else {
+              const styleEl = document.getElementById('__vc_cursor_style');
+              if (styleEl) styleEl.textContent = '';
+            }
+            if (!enabled) {
+              hud.style.display = 'none';
+              promptsRow.innerHTML = '';
+            }
+          }
+
+          if (!enabled) {
+            requestAnimationFrame(update);
+            return;
+          }
+
+          if (mouseX < 0) {
+            requestAnimationFrame(update);
+            return;
+          }
+
+          hud.style.display = '';
+          hud.style.left = mouseX + 'px';
+          hud.style.top = mouseY + 'px';
+
+          const state = buildRenderState();
+          if (state !== lastRenderState) {
+            lastRenderState = state;
+            updatePrompts(state);
+          }
+
+          requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+      })();
+    </script>
+  </body>
+</html>
